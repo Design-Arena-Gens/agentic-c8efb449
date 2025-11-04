@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Pro Networking App ? Mobile Design & Development Plan</title>
+  <meta name="description" content="Detailed mobile application design and development plan for a professional networking platform with six core pages." />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <div class="logo">PN</div>
+        <div class="brand-text">
+          <h1>Professional Networking Platform</h1>
+          <p class="subtitle">Mobile Design & Development Plan</p>
+        </div>
+      </div>
+      <nav class="top-nav" aria-label="Primary Navigation">
+        <button class="nav-toggle" aria-expanded="false" aria-controls="nav-links">?</button>
+        <ul id="nav-links" class="nav-links">
+          <li><a href="#overview">Overview</a></li>
+          <li><a href="#feed">Feed</a></li>
+          <li><a href="#chat">Chat</a></li>
+          <li><a href="#jobs">Jobs</a></li>
+          <li><a href="#network">Network</a></li>
+          <li><a href="#notifications">Notifications</a></li>
+          <li><a href="#profile">Profile</a></li>
+          <li><a href="#architecture">Architecture</a></li>
+          <li><a href="#roadmap">Roadmap</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container content">
+    <section id="overview" class="card">
+      <h2>Overview</h2>
+      <p>
+        This document details a comprehensive, mobile-first design and development plan for a professional networking
+        application featuring six core pages: Feed, Chat, Jobs, Network, Notifications, and Profile. It covers UX, data models,
+        APIs, real-time behavior, offline strategy, security, analytics, testing, and a phased delivery roadmap.
+      </p>
+      <div class="grid-2">
+        <div class="info">
+          <h3>Guiding Principles</h3>
+          <ul class="checklist">
+            <li>Mobile-first, thumb-friendly interactions</li>
+            <li>Fast startup, resilient offline behavior</li>
+            <li>Real-time updates where it matters (chat, feed activity)</li>
+            <li>Privacy by design; secure data handling</li>
+            <li>Incremental rollout with analytics-driven iteration</li>
+          </ul>
+        </div>
+        <div class="info">
+          <h3>Tech Stack (Reference)</h3>
+          <ul>
+            <li>Frontend: React Native (mobile), React Web for admin/docs</li>
+            <li>API: GraphQL (Apollo) + REST for uploads/auth</li>
+            <li>Realtime: WebSocket (GraphQL Subscriptions), FCM/APNs for push</li>
+            <li>Storage: Postgres (+ PostGIS for location), Redis, S3-compatible object store</li>
+            <li>Search: OpenSearch/Elastic for jobs and people</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="feed" class="card">
+      <h2>Feed Page</h2>
+      <p class="lede">Scrollable, personalized news feed with posts, articles, and updates; engagement and creation entrypoints.</p>
+
+      <details open>
+        <summary>UX & Interaction Design</summary>
+        <ul>
+          <li>Vertical infinite list; large tappable cards (44?48px tap targets).</li>
+          <li>Actions: Like, Comment, Share; sticky "Create Post" FAB at bottom-right.</li>
+          <li>Filters: Following, Trending, Topics; Sort: Recent, Top.</li>
+          <li>Media: Images/carousels, link previews, inline videos with mute/autoplay policy.</li>
+          <li>Skeletons on load; optimistic like count updates; pull-to-refresh.</li>
+        </ul>
+      </details>
+
+      <details>
+        <summary>Data Model</summary>
+        <pre class="code">
+Post {
+  id: string,
+  authorId: string,
+  text: string,
+  media: Array<{ type: 'image'|'video'|'link', url: string, meta?: object }>,
+  createdAt: string,
+  likeCount: number,
+  commentCount: number,
+  shareCount: number,
+  visibility: 'public'|'connections'|'private',
+  topics: string[]
+}
+        </pre>
+      </details>
+
+      <details>
+        <summary>API & Realtime</summary>
+        <ul>
+          <li>Query: <code>feed(filter, sort, cursor) -&gt; { items, nextCursor }</code></li>
+          <li>Mutation: <code>createPost(text, media, visibility)</code>, <code>toggleLike(postId)</code>, <code>addComment(postId, text)</code></li>
+          <li>Subscription: <code>postEngagement(postId)</code> for live counts; <code>newPostsForUser(userId)</code></li>
+        </ul>
+      </details>
+
+      <details>
+        <summary>Offline & Caching</summary>
+        <ul>
+          <li>Cache last 50 posts per filter; background refresh.</li>
+          <li>Optimistic likes/comments with retry queue.</li>
+          <li>Thumbnail prefetching; video only on Wi?Fi (configurable).</li>
+        </ul>
+      </details>
+
+      <details>
+        <summary>Acceptance Criteria</summary>
+        <ul class="checklist">
+          <li>Infinite scroll with 200ms frame stability under load</li>
+          <li>Create Post completes &lt; 1.5s P95 on 4G</li>
+          <li>Filter/sort persists per user</li>
+          <li>Accessibility: semantic roles, dynamic type, VoiceOver labels</li>
+        </ul>
+      </details>
+    </section>
+
+    <section id="chat" class="card">
+      <h2>Chat Page</h2>
+      <p class="lede">Real-time 1:1 and group messaging with delivery/read receipts, search, and file sharing.</p>
+
+      <details open>
+        <summary>UX & Interaction Design</summary>
+        <ul>
+          <li>List of conversations with last message, unread badge, typing indicator.</li>
+          <li>Chat view: bubbles, timestamps, avatars, reply/forward, long-press actions.</li>
+          <li>Composer: text, emojis, @mentions, attachments (images, docs), voice notes.</li>
+          <li>Search conversations and in-message search; jump-to-results.</li>
+        </ul>
+      </details>
+
+      <details>
+        <summary>Data Model</summary>
+        <pre class="code">
+Conversation {
+  id: string,
+  type: 'direct'|'group',
+  memberIds: string[],
+  title?: string,
+  lastMessageAt: string,
+  unreadCount: number
+}
+Message {
+  id: string,
+  conversationId: string,
+  senderId: string,
+  body: string,
+  attachments?: Array<{ type: 'image'|'file'|'audio', url: string, meta?: object }>,
+  status: 'sending'|'sent'|'delivered'|'read',
+  createdAt: string,
+  replyTo?: string
+}
+        </pre>
+      </details>
+
+      <details>
+        <summary>API & Realtime</summary>
+        <ul>
+          <li>WebSocket with presence, typing, delivery, and read receipts channels.</li>
+          <li>REST upload for attachments; signed URLs; virus scan pipeline.</li>
+          <li>GraphQL queries for conversation list and history with pagination.</li>
+        </ul>
+      </details>
+
+      <details>
+        <summary>Offline & Caching</summary>
+        <ul>
+          <li>Local-first queue for outgoing messages; UUID temp IDs mapped on ack.</li>
+          <li>Encrypt at rest on device; redact notifications per settings.</li>
+        </ul>
+      </details>
+
+      <details>
+        <summary>Acceptance Criteria</summary>
+        <ul class="checklist">
+          <li>Delivery status transitions within 300ms P95</li>
+          <li>Scrollback loads 50 messages per page smoothly</li>
+          <li>Search across conversation titles and message bodies</li>
+        </ul>
+      </details>
+    </section>
+
+    <section id="jobs" class="card">
+      <h2>Jobs Page</h2>
+      <p class="lede">Discover roles with advanced filters; save and quick-apply; personalized recommendations.</p>
+
+      <details open>
+        <summary>UX & Interaction Design</summary>
+        <ul>
+          <li>Search bar with debounced suggestions; filters: category, location, experience level, remote/on-site.</li>
+          <li>Faceted results with chips; save job; quick apply with stored profile and resume.</li>
+          <li>Job detail with company, responsibilities, requirements, salary range, recruiter contact.</li>
+        </ul>
+      </details>
+
+      <details>
+        <summary>Data Model</summary>
+        <pre class="code">
+Job {
+  id: string,
+  title: string,
+  companyId: string,
+  location: { city: string, country: string, remote: boolean },
+  category: string[],
+  experience: 'intern'|'junior'|'mid'|'senior'|'lead',
+  description: string,
+  salary?: { min: number, max: number, currency: string },
+  postedAt: string
+}
+Application {
+  id: string,
+  jobId: string,
+  userId: string,
+  status: 'draft'|'submitted'|'viewed'|'interview'|'offer'|'rejected',
+  resumeUrl: string,
+  coverLetter?: string,
+  createdAt: string
+}
+        </pre>
+      </details>
+
+      <details>
+        <summary>API, Search & Recommendations</summary>
+        <ul>
+          <li>Search via OpenSearch with synonyms, typo tolerance, geo-distance sort.</li>
+          <li>Recommendations blending profile skills, viewed/saved jobs, collaborative filtering.</li>
+          <li>Quick Apply validates required fields; recruiter notification pipeline.</li>
+        </ul>
+      </details>
+
+      <details>
+        <summary>Acceptance Criteria</summary>
+        <ul class="checklist">
+          <li>Query-to-first-results &lt; 400ms P95</li>
+          <li>Filters persist; sharable deep links</li>
+          <li>Apply flow under 90 seconds with stored profile</li>
+        </ul>
+      </details>
+    </section>
+
+    <section id="network" class="card">
+      <h2>Network Page</h2>
+      <p class="lede">Connection discovery with People You May Know and powerful filters.</p>
+
+      <details open>
+        <summary>UX & Interaction Design</summary>
+        <ul>
+          <li>Discovery tabs: Suggestions, Nearby (opt-in location), Alumni, Colleagues.</li>
+          <li>Filters: industry, location, seniority, mutual connections, education.</li>
+          <li>Actions: Connect (with/without note), Follow, Message (if open inbox).</li>
+        </ul>
+      </details>
+
+      <details>
+        <summary>Data & Ranking</summary>
+        <ul>
+          <li>Graph-based features: mutuals count, co-memberships, shared employers/education.</li>
+          <li>Ranking signals: profile completeness, recent activity, acceptance rates.</li>
+        </ul>
+      </details>
+
+      <details>
+        <summary>Acceptance Criteria</summary>
+        <ul class="checklist">
+          <li>Suggestions refresh daily or on graph changes</li>
+          <li>Connection requests track state (sent, accepted, ignored)</li>
+          <li>Privacy controls for discoverability</li>
+        </ul>
+      </details>
+    </section>
+
+    <section id="notifications" class="card">
+      <h2>Notifications Page</h2>
+      <p class="lede">Unified, actionable notifications with push delivery and in-app center.</p>
+
+      <details open>
+        <summary>UX & Interaction Design</summary>
+        <ul>
+          <li>Grouped by type: connections, messages, jobs, feed engagement.</li>
+          <li>Swipe actions: mark read, mute, view details; per-category preferences.</li>
+        </ul>
+      </details>
+
+      <details>
+        <summary>Data & Delivery</summary>
+        <ul>
+          <li>Notification entity with source, type, payload, readAt.</li>
+          <li>Fan-out worker; push via FCM/APNs; in-app via subscriptions.</li>
+          <li>Quiet hours and digest mode; GDPR export/erase compliance.</li>
+        </ul>
+      </details>
+
+      <details>
+        <summary>Acceptance Criteria</summary>
+        <ul class="checklist">
+          <li>Tap-through latency &lt; 300ms</li>
+          <li>Accurate badge counts across devices</li>
+          <li>Fine-grained preferences respected</li>
+        </ul>
+      </details>
+    </section>
+
+    <section id="profile" class="card">
+      <h2>Profile Page</h2>
+      <p class="lede">Rich professional identity with sections for experience, skills, education, and achievements.</p>
+
+      <details open>
+        <summary>UX & Interaction Design</summary>
+        <ul>
+          <li>Editable sections; inline validation; drag-to-reorder experiences.</li>
+          <li>Public vs. private fields; profile completeness meter; shareable public URL.</li>
+          <li>Resume import (PDF/Doc) with parsing and user confirmation.</li>
+        </ul>
+      </details>
+
+      <details>
+        <summary>Data Model</summary>
+        <pre class="code">
+UserProfile {
+  id: string,
+  name: string,
+  headline: string,
+  location: string,
+  summary?: string,
+  experiences: Array<{ company: string, role: string, start: string, end?: string, description?: string }>,
+  education: Array<{ school: string, degree?: string, start?: string, end?: string }>,
+  skills: string[],
+  links?: Array<{ label: string, url: string }>,
+  photoUrl?: string
+}
+        </pre>
+      </details>
+
+      <details>
+        <summary>Acceptance Criteria</summary>
+        <ul class="checklist">
+          <li>Profile edit saves in &lt; 1s P95</li>
+          <li>Accessibility for forms and image upload</li>
+          <li>Versioning to undo changes within 7 days</li>
+        </ul>
+      </details>
+    </section>
+
+    <section id="architecture" class="card">
+      <h2>Architecture, Security, and Ops</h2>
+      <div class="grid-2">
+        <div class="info">
+          <h3>Architecture</h3>
+          <ul>
+            <li>Services: User, Graph, Feed, Chat, Jobs, Notification, Search, Media.</li>
+            <li>API Gateway with auth, rate limits, and request tracing.</li>
+            <li>Event bus (Kafka/NATS) for fan-out and async pipelines.</li>
+            <li>CDN for media; signed URLs; image transforms.</li>
+          </ul>
+        </div>
+        <div class="info">
+          <h3>Security</h3>
+          <ul>
+            <li>OAuth2/OIDC; short-lived tokens; refresh flow; device binding.</li>
+            <li>Row-level security for multi-tenancy; encryption at rest and in transit.</li>
+            <li>Audit logs; anomaly detection for abuse and spam.</li>
+          </ul>
+        </div>
+      </div>
+      <h3>Quality & Analytics</h3>
+      <ul>
+        <li>CI with unit, integration, and end-to-end tests (Detox/Appium for mobile flows).</li>
+        <li>Feature flags and controlled rollouts; observability (logs, metrics, traces).</li>
+        <li>Product analytics: funnels for create post, send message, quick apply.</li>
+      </ul>
+    </section>
+
+    <section id="roadmap" class="card">
+      <h2>Phased Roadmap</h2>
+      <ol class="roadmap">
+        <li>
+          <h4>Phase 1: Foundations (Weeks 1?4)</h4>
+          <ul>
+            <li>Auth, Profile MVP, Feed read-only, Chat MVP (1:1), Jobs browse</li>
+            <li>Basic notifications, analytics, error reporting</li>
+          </ul>
+        </li>
+        <li>
+          <h4>Phase 2: Engagement (Weeks 5?8)</h4>
+          <ul>
+            <li>Create Post, reactions, comments; Chat groups; Quick Apply; PYMK</li>
+            <li>Search improvements; push notifications; offline caching</li>
+          </ul>
+        </li>
+        <li>
+          <h4>Phase 3: Scale & Quality (Weeks 9?12)</h4>
+          <ul>
+            <li>Recommendations tuning, anti-spam, performance hardening</li>
+            <li>Internationalization, accessibility audits, growth experiments</li>
+          </ul>
+        </li>
+      </ol>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>? <span id="year"></span> Pro Networking ? Mobile Plan</p>
+      <div class="footer-links">
+        <a href="#overview">Back to top</a>
+      </div>
+    </div>
+  </footer>
+  <script src="/script.js"></script>
+</body>
+</html>
